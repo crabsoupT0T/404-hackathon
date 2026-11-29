@@ -1,4 +1,4 @@
-const CACHE = "future-frequency-v1";
+const CACHE = "future-frequency-v2";
 const SHELL = "/offline-shell";
 
 self.addEventListener("install", (event) => {

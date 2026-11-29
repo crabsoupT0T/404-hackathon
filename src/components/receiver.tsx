@@ -305,8 +305,10 @@ function playCall(bed: Bed, onLine: (text: string) => void) {
   bed.timers.push(window.setTimeout(() => burst(bed, 0.85), 52400));
   bed.voice.onended = () => {
     bed.bed.volume = 0.55;
+    bed.hail.loop = false;
     bed.hail.currentTime = 0;
     void bed.hail.play();
+    onLine("LATER: Hello? Are you still there?");
   };
 }
 
@@ -334,12 +336,11 @@ function startBed(freq: number): Bed {
     hailChain: chainVoice(ctx, hail),
   };
   bed.bed.loop = true;
-  bed.hail.loop = true;
+  bed.hail.loop = false;
   bed.hit.loop = false;
   applyTune(bed, freq);
   void ctx.resume();
   void bed.bed.play();
-  void bed.hail.play();
   return bed;
 }
 

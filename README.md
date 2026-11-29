@@ -27,7 +27,7 @@ curl -I https://404-hackathon-sigma.vercel.app/a/b/c
 
 ## Project story
 
-The lost destination is not a monster and not a broken game page. It is a frequency your later self kept open because the address you typed was never going to exist. You turn the sound on, hear him ask if you are still there, and lock **78.5**. He tells you to stop waiting to be saved by a future you. Slide off the frequency and his voice fades and distorts, like a station you are leaving. The home button never hides.
+The lost destination is not a monster and not a broken game page. It is a frequency your later self kept open because the address you typed was never going to exist. You lock **78.5**. He tells you to stop waiting to be saved by a future you. When the call ends, he asks if you are still there. Slide off the frequency and his voice fades and distorts, like a station you are leaving. The home button never hides.
 
 Built solo in the sprint as one receiver: a digital dial, a looping analog bed, and that call.
 
@@ -58,7 +58,7 @@ curl -I http://127.0.0.1:8080/a/b/c
 
 - **EN / हि / ES** rewrites the way home. The call stays in English.
 - A broken path is guessed (contact, about, a number, or unknown) and offered a working route.
-- Sound starts off. The mute control stays visible. Static loops the whole time.
+- Sound starts off. Until **78.5**, only the static loop plays. The dialogue starts on that lock, and “are you still there” plays after the call ends.
 - Leaving **78.5** while he is talking fades and distorts the voice.
 - Guestbook notes stay in this browser for the next person on this machine.
 - Click **RX** three times.
