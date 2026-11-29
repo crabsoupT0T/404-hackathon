@@ -82,26 +82,71 @@ function statusLabel(distance: number, locked: boolean) {
   return "SEEKING";
 }
 
+type VoiceChain = {
+  shape: WaveShaperNode;
+  filter: BiquadFilterNode;
+  gain: GainNode;
+};
+
 type Bed = {
   bed: HTMLAudioElement;
   voice: HTMLAudioElement;
   hit: HTMLAudioElement;
   hail: HTMLAudioElement;
   timers: number[];
+  ctx: AudioContext;
+  voiceChain: VoiceChain;
+  hailChain: VoiceChain;
 };
 
-function hailVolume(freq: number) {
-  const distance = Math.abs(freq - TARGET);
-  if (distance >= 8) return 0.22;
-  const near = 1 - distance / 8;
-  return 0.22 + near * 0.6;
+function driveCurve(amount: number) {
+  const samples = 1024;
+  const curve = new Float32Array(samples);
+  if (amount < 0.04) {
+    for (let i = 0; i < samples; i++) curve[i] = (i / (samples - 1)) * 2 - 1;
+    return curve;
+  }
+  const drive = amount * 48;
+  for (let i = 0; i < samples; i++) {
+    const x = (i / (samples - 1)) * 2 - 1;
+    curve[i] = ((1 + drive) * x) / (1 + drive * Math.abs(x));
+  }
+  return curve;
 }
 
-function staticVolume(freq: number) {
+function chainVoice(ctx: AudioContext, element: HTMLAudioElement): VoiceChain {
+  const source = ctx.createMediaElementSource(element);
+  const shape = ctx.createWaveShaper();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  filter.type = "lowpass";
+  filter.frequency.value = 7400;
+  shape.curve = driveCurve(0);
+  shape.oversample = "4x";
+  element.volume = 1;
+  source.connect(shape);
+  shape.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  return { shape, filter, gain };
+}
+
+function applyTune(bed: Bed, freq: number) {
   const distance = Math.abs(freq - TARGET);
-  if (distance >= 8) return 0.14;
-  const near = 1 - distance / 8;
-  return 0.14 + near * near * 0.72;
+  const near = distance >= 3.2 ? 0 : 1 - distance / 3.2;
+  const now = bed.ctx.currentTime;
+  const level = Math.pow(near, 1.8);
+  const cutoff = 280 + near * near * 7400;
+  const curve = driveCurve(1 - near);
+  const rate = 0.88 + near * 0.12;
+  for (const chain of [bed.voiceChain, bed.hailChain]) {
+    chain.gain.gain.setTargetAtTime(Math.max(level, 0.0008), now, 0.04);
+    chain.filter.frequency.setTargetAtTime(cutoff, now, 0.05);
+    chain.shape.curve = curve;
+  }
+  bed.voice.playbackRate = rate;
+  bed.hail.playbackRate = rate;
+  if (bed.voice.paused) bed.bed.volume = 0.16 + near * 0.5;
 }
 
 function clearCall(bed: Bed) {
@@ -129,24 +174,38 @@ function playCall(bed: Bed, onLine: (text: string) => void) {
   bed.voice.onended = () => {
     bed.bed.volume = 0.55;
     bed.hail.currentTime = 0;
-    bed.hail.volume = 0.7;
     void bed.hail.play();
   };
 }
 
+function stopBed(bed: Bed) {
+  clearCall(bed);
+  bed.bed.pause();
+  bed.voice.pause();
+  bed.hit.pause();
+  bed.hail.pause();
+  void bed.ctx.close();
+}
+
 function startBed(freq: number): Bed {
+  const ctx = new AudioContext();
+  const voice = new Audio("/future-self.mp3");
+  const hail = new Audio("/still-there.mp3");
   const bed: Bed = {
     bed: new Audio("/radio-bed.mp3"),
-    voice: new Audio("/future-self.mp3"),
+    voice,
     hit: new Audio("/radio-static.mp3"),
-    hail: new Audio("/still-there.mp3"),
+    hail,
     timers: [],
+    ctx,
+    voiceChain: chainVoice(ctx, voice),
+    hailChain: chainVoice(ctx, hail),
   };
   bed.bed.loop = true;
-  bed.bed.volume = staticVolume(freq);
   bed.hail.loop = true;
-  bed.hail.volume = hailVolume(freq);
   bed.hit.loop = false;
+  applyTune(bed, freq);
+  void ctx.resume();
   void bed.bed.play();
   void bed.hail.play();
   return bed;
@@ -220,9 +279,8 @@ export function Receiver({ mode }: { mode: Mode }) {
 
   useEffect(() => {
     const bed = audio.current;
-    if (!bed || !bed.voice.paused) return;
-    bed.bed.volume = staticVolume(freq);
-    if (!bed.hail.paused) bed.hail.volume = hailVolume(freq);
+    if (!bed) return;
+    applyTune(bed, freq);
   }, [freq]);
 
   useEffect(() => {
@@ -230,10 +288,7 @@ export function Receiver({ mode }: { mode: Mode }) {
       const bed = audio.current;
       if (!bed) return;
       clearCall(bed);
-      bed.bed.pause();
-      bed.voice.pause();
-      bed.hit.pause();
-      bed.hail.pause();
+      stopBed(bed);
     };
   }, []);
 
@@ -245,11 +300,7 @@ export function Receiver({ mode }: { mode: Mode }) {
     if (!muted) {
       const bed = audio.current;
       if (bed) {
-        clearCall(bed);
-        bed.bed.pause();
-        bed.voice.pause();
-        bed.hit.pause();
-        bed.hail.pause();
+        stopBed(bed);
       }
       audio.current = null;
       setMuted(true);
