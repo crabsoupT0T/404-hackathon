@@ -86,8 +86,16 @@ type Bed = {
   bed: HTMLAudioElement;
   voice: HTMLAudioElement;
   hit: HTMLAudioElement;
+  hail: HTMLAudioElement;
   timers: number[];
 };
+
+function hailVolume(freq: number) {
+  const distance = Math.abs(freq - TARGET);
+  if (distance >= 8) return 0.22;
+  const near = 1 - distance / 8;
+  return 0.22 + near * 0.6;
+}
 
 function staticVolume(freq: number) {
   const distance = Math.abs(freq - TARGET);
@@ -109,6 +117,7 @@ function burst(bed: Bed, volume: number) {
 
 function playCall(bed: Bed, onLine: (text: string) => void) {
   clearCall(bed);
+  bed.hail.pause();
   bed.bed.volume = 0.22;
   bed.voice.currentTime = 0;
   void bed.voice.play();
@@ -119,6 +128,9 @@ function playCall(bed: Bed, onLine: (text: string) => void) {
   bed.timers.push(window.setTimeout(() => burst(bed, 0.85), 52400));
   bed.voice.onended = () => {
     bed.bed.volume = 0.55;
+    bed.hail.currentTime = 0;
+    bed.hail.volume = 0.7;
+    void bed.hail.play();
   };
 }
 
@@ -127,12 +139,16 @@ function startBed(freq: number): Bed {
     bed: new Audio("/radio-bed.mp3"),
     voice: new Audio("/future-self.mp3"),
     hit: new Audio("/radio-static.mp3"),
+    hail: new Audio("/still-there.mp3"),
     timers: [],
   };
   bed.bed.loop = true;
   bed.bed.volume = staticVolume(freq);
+  bed.hail.loop = true;
+  bed.hail.volume = hailVolume(freq);
   bed.hit.loop = false;
   void bed.bed.play();
+  void bed.hail.play();
   return bed;
 }
 
@@ -206,6 +222,7 @@ export function Receiver({ mode }: { mode: Mode }) {
     const bed = audio.current;
     if (!bed || !bed.voice.paused) return;
     bed.bed.volume = staticVolume(freq);
+    if (!bed.hail.paused) bed.hail.volume = hailVolume(freq);
   }, [freq]);
 
   useEffect(() => {
@@ -216,6 +233,7 @@ export function Receiver({ mode }: { mode: Mode }) {
       bed.bed.pause();
       bed.voice.pause();
       bed.hit.pause();
+      bed.hail.pause();
     };
   }, []);
 
@@ -231,6 +249,7 @@ export function Receiver({ mode }: { mode: Mode }) {
         bed.bed.pause();
         bed.voice.pause();
         bed.hit.pause();
+        bed.hail.pause();
       }
       audio.current = null;
       setMuted(true);
@@ -268,7 +287,7 @@ export function Receiver({ mode }: { mode: Mode }) {
             <>
               Nothing is published at this address. The page is missing, and a later version of you
               left one band open. Step the readout toward <strong>78.5</strong>. Turn sound on:
-              the analog set plays while you search, and the call starts when you lock. If you ignore the
+              the analog set stays on, and he keeps asking if you are still there until you lock. If you ignore the
               terminal, the way home is the button below.
             </>
           ) : (
