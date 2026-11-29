@@ -8,22 +8,22 @@ A missing URL is a station that went quiet. **78.5** is the last frequency that 
 
 | Item | Status |
 |---|---|
-| Public live site URL | Not published yet. Home must be `https://YOUR-HOST/` and return **200**. |
-| Verified HTTP 404 on that same host | After publish, both commands below must show **404**. A 200 disqualifies the entry. |
+| Public live site URL | https://404-hackathon-sigma.vercel.app/ returns **200**. |
+| Verified HTTP 404 on that same host | `https://404-hackathon-sigma.vercel.app/this-does-not-exist` and `https://404-hackathon-sigma.vercel.app/a/b/c` both return **404**. |
 | Public repository + runnable README | [github.com/crabsoupT0T/404-hackathon](https://github.com/crabsoupT0T/404-hackathon) |
 | Short project story | Below. |
 | Honest AI disclosure and asset credits | Below. |
 | 60-second walkthrough | Optional. Shot list at the bottom. |
 
-Replace `YOUR-HOST` after deploy, then run:
+Checked on the live host:
 
 ```bash
-curl -I https://YOUR-HOST/
-curl -I https://YOUR-HOST/this-does-not-exist
-curl -I https://YOUR-HOST/a/b/c
+curl -I https://404-hackathon-sigma.vercel.app/
+curl -I https://404-hackathon-sigma.vercel.app/this-does-not-exist
+curl -I https://404-hackathon-sigma.vercel.app/a/b/c
 ```
 
-`/` is **200**. The other two are **404**. Real files (`/favicon.svg`, the mp3s) stay **200**.
+`/` is **HTTP/2 200**. The other two are **HTTP/2 404**. Real files (`/favicon.svg`, the mp3s) stay **200**.
 
 ## Project story
 
