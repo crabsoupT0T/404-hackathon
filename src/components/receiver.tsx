@@ -61,6 +61,138 @@ function humanPath(path: string) {
   return words || "an empty address";
 }
 
+type Lang = "en" | "hi" | "es";
+type Intent = "empty" | "contact" | "about" | "home" | "unpublished" | "channel" | "unknown";
+
+function intentOf(path: string): Intent {
+  const words = humanPath(path).toLowerCase();
+  if (!words || words === "an empty address") return "empty";
+  if (/contact|mail|hello|reach|email/.test(words)) return "contact";
+  if (/about|who|team|studio/.test(words)) return "about";
+  if (/help|search|find|home|index|start/.test(words)) return "home";
+  if (/blog|post|news|article|page/.test(words)) return "unpublished";
+  if (/\d/.test(words)) return "channel";
+  return "unknown";
+}
+
+const MEANT: Record<Lang, Record<Intent, string>> = {
+  en: {
+    empty: "an empty address",
+    contact: "a way to reach someone",
+    about: "who is still here",
+    home: "the way home",
+    unpublished: "a page that was never published",
+    channel: "a channel. The one that answers is 78.5",
+    unknown: "a page this site never kept",
+  },
+  hi: {
+    empty: "एक खाली पता",
+    contact: "किसी तक पहुँचने का रास्ता",
+    about: "जो अभी भी यहाँ है",
+    home: "घर वापसी",
+    unpublished: "एक पेज जो कभी छपा ही नहीं",
+    channel: "एक चैनल। जो जवाब देता है वह 78.5 है",
+    unknown: "एक पेज जो इस साइट पर कभी रहा ही नहीं",
+  },
+  es: {
+    empty: "una dirección vacía",
+    contact: "una forma de contactar a alguien",
+    about: "quién sigue aquí",
+    home: "el camino a casa",
+    unpublished: "una página que nunca se publicó",
+    channel: "un canal. El que contesta es 78.5",
+    unknown: "una página que este sitio nunca guardó",
+  },
+};
+
+const COPY: Record<
+  Lang,
+  {
+    kickerLost: string;
+    kickerHome: string;
+    titleLost: string;
+    titleHome: string;
+    explainLost: string;
+    explainHome: string;
+    asked: string;
+    think: string;
+    home: string;
+    missing: string;
+    tune: string;
+    book: string;
+    note: string;
+    placeholder: string;
+    leave: string;
+    soundOff: string;
+    soundOn: string;
+    empty: string;
+  }
+> = {
+  en: {
+    kickerLost: "404 · carrier lost",
+    kickerHome: "On air · this address exists",
+    titleLost: "The last frequency",
+    titleHome: "You are still here",
+    explainLost:
+      "Nothing is published at this address. A later you left 78.5 open. Sound stays off until you turn it on. If you ignore the dial, the button below is the way home.",
+    explainHome: "This frequency is still broadcasting. Any other address went silent.",
+    asked: "You asked for",
+    think: "I think you meant",
+    home: "Return to the present",
+    missing: "Open a missing path",
+    tune: "Tune 78.5",
+    book: "Guestbook of the lost",
+    note: "Leave a note for the next person",
+    placeholder: "A note for whoever gets lost next",
+    leave: "Leave",
+    soundOff: "Sound off",
+    soundOn: "Sound on",
+    empty: "no carrier. step the band toward 78.5.",
+  },
+  hi: {
+    kickerLost: "404 · संकेत खो गया",
+    kickerHome: "प्रसारण जारी · यह पता मौजूद है",
+    titleLost: "आखिरी फ़्रीक्वेंसी",
+    titleHome: "आप अभी भी यहाँ हैं",
+    explainLost:
+      "इस पते पर कुछ प्रकाशित नहीं है। बाद वाला आप 78.5 पर है। आवाज़ तब तक बंद है जब तक आप चालू न करें। डायल छोड़ें तो नीचे का बटन घर का रास्ता है।",
+    explainHome: "यह फ़्रीक्वेंसी अभी चल रही है। बाकी पते चुप हैं।",
+    asked: "आपने माँगा",
+    think: "शायद आप यही चाहते थे",
+    home: "वर्तमान पर लौटें",
+    missing: "एक खोया पता खोलें",
+    tune: "78.5 लगाएँ",
+    book: "खोए लोगों की किताब",
+    note: "अगले व्यक्ति के लिए नोट छोड़ें",
+    placeholder: "अगले खोए हुए के लिए एक नोट",
+    leave: "छोड़ें",
+    soundOff: "आवाज़ बंद",
+    soundOn: "आवाज़ चालू",
+    empty: "कोई संकेत नहीं। 78.5 की ओर बढ़ें।",
+  },
+  es: {
+    kickerLost: "404 · señal perdida",
+    kickerHome: "Al aire · esta dirección existe",
+    titleLost: "La última frecuencia",
+    titleHome: "Sigues aquí",
+    explainLost:
+      "En esta dirección no hay nada publicado. Un tú de después dejó abierto el 78.5. El sonido sigue apagado hasta que lo enciendas. Si ignoras el dial, el botón de abajo es el camino a casa.",
+    explainHome: "Esta frecuencia sigue emitiendo. Cualquier otra dirección se calló.",
+    asked: "Pediste",
+    think: "Creo que buscabas",
+    home: "Volver al presente",
+    missing: "Abrir una ruta perdida",
+    tune: "Sintonizar 78.5",
+    book: "Libro de los perdidos",
+    note: "Deja una nota para la siguiente persona",
+    placeholder: "Una nota para quien se pierda después",
+    leave: "Dejar",
+    soundOff: "Sonido apagado",
+    soundOn: "Sonido encendido",
+    empty: "sin señal. avanza hacia 78.5.",
+  },
+};
+
 const NOTES_KEY = "future-frequency-notes";
 
 function readNotes(): string[] {
@@ -226,9 +358,19 @@ export function Receiver({ mode }: { mode: Mode }) {
   const [glitch, setGlitch] = useState(false);
   const [notes, setNotes] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
+  const [lang, setLang] = useState<Lang>("en");
   const inputId = useId();
   const shown = freq.toFixed(1);
   const distance = Math.abs(freq - TARGET);
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang === "hi" ? "hi" : lang === "es" ? "es" : "en";
+  }, [lang]);
 
   useEffect(() => {
     const start = window.setTimeout(() => setPanic(true), 5000);
@@ -327,58 +469,71 @@ export function Receiver({ mode }: { mode: Mode }) {
   }
 
   const lost = mode === "lost";
+  const text = COPY[lang];
+  const intent = intentOf(pathname);
+  const meant = MEANT[lang][intent];
+  const heardPath = humanPath(pathname);
 
   return (
     <main className={panic ? "station is-panic" : "station"}>
       <section className="station-copy">
-        <p className="kicker">{lost ? "404 · carrier lost" : "On air · this address exists"}</p>
-        <h1>{lost ? "The last frequency" : "You are still here"}</h1>
-        <p className="explain">
-          {lost ? (
-            <>
-              Nothing is published at this address. The page is missing, and a later version of you
-              left one band open. Step the readout toward <strong>78.5</strong>. Turn sound on:
-              the analog set stays on, and he keeps asking if you are still there until you lock. If you ignore the
-              terminal, the way home is the button below.
-            </>
-          ) : (
-            <>
-              This frequency is still broadcasting. Any other address went silent. Step the band
-              anyway, or open a missing path and let the signal hijack the screen.
-            </>
-          )}
-        </p>
+        <div className="langs" role="group" aria-label="Language">
+          {(
+            [
+              ["en", "EN"],
+              ["hi", "हि"],
+              ["es", "ES"],
+            ] as const
+          ).map(([code, label]) => (
+            <button
+              key={code}
+              type="button"
+              aria-pressed={lang === code}
+              onClick={() => setLang(code)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="kicker">{lost ? text.kickerLost : text.kickerHome}</p>
+        <h1>{lost ? text.titleLost : text.titleHome}</h1>
+        <p className="explain">{lost ? text.explainLost : text.explainHome}</p>
         {lost ? (
           <p className="path">
-            You asked for “{humanPath(pathname)}”. That hour was never scheduled.
+            {text.asked} “{heardPath}”. {text.think} {meant}.
           </p>
         ) : null}
-        <div>
+        <div className="offer">
           {lost ? (
             <a className="escape" href="/">
-              Return to the present
+              {text.home}
             </a>
           ) : (
             <a className="escape" href="/this-does-not-exist">
-              Open a missing path
+              {text.missing}
             </a>
           )}
+          {lost && intent === "channel" ? (
+            <button type="button" className="escape ghost" onClick={() => tune(TARGET)}>
+              {text.tune}
+            </button>
+          ) : null}
         </div>
         {lost ? (
           <section className="book">
-            <h2>Notes from the lost</h2>
+            <h2>{text.book}</h2>
             <form onSubmit={leaveNote}>
               <label className="sr-only" htmlFor={inputId}>
-                Leave a note for the next person
+                {text.note}
               </label>
               <input
                 id={inputId}
                 maxLength={140}
                 value={draft}
-                placeholder="A note for whoever gets lost next"
+                placeholder={text.placeholder}
                 onChange={(event) => setDraft(event.target.value)}
               />
-              <button type="submit">Leave</button>
+              <button type="submit">{text.leave}</button>
             </form>
             <ul className="notes">
               {notes.map((note) => (
@@ -396,9 +551,7 @@ export function Receiver({ mode }: { mode: Mode }) {
             <button
               type="button"
               className="rx"
-              onClick={() => {
-                if (locked) setPokes((count) => count + 1);
-              }}
+              onClick={() => setPokes((count) => count + 1)}
             >
               RX
             </button>
@@ -451,7 +604,7 @@ export function Receiver({ mode }: { mode: Mode }) {
         </div>
         <ul className="log" aria-live="polite">
           {heard.length === 0 ? (
-            <li>{"> no carrier. step the band toward 78.5."}</li>
+            <li>{"> "}{text.empty}</li>
           ) : (
             heard.map((text) => (
               <li key={text} className={text.includes("I heard you") ? "locked" : undefined}>
@@ -467,7 +620,7 @@ export function Receiver({ mode }: { mode: Mode }) {
       </section>
 
       <button type="button" className="mute" onClick={toggleSound} aria-pressed={!muted}>
-        {muted ? "Sound off" : "Sound on"}
+        {muted ? text.soundOff : text.soundOn}
       </button>
     </main>
   );

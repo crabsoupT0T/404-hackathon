@@ -120,6 +120,35 @@
   word-break: break-all;
 }
 
+.langs {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 0 0.85rem;
+}
+
+.langs button {
+  min-height: 2.25rem;
+  min-width: 2.75rem;
+  border: 1px solid rgba(241, 230, 214, 0.35);
+  background: transparent;
+  color: var(--color-letter);
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+}
+
+.langs button[aria-pressed="true"] {
+  border-color: var(--color-phosphor);
+  color: var(--color-phosphor);
+}
+
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 .escape {
   display: inline-flex;
   align-items: center;
