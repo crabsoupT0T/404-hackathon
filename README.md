@@ -1,34 +1,88 @@
 # Future Frequency
 
-A 404 page for the haX.baby 404 hackathon. A missing URL is a dead station. Tune to **78.5** and a later you answers. The way home stays on screen.
+haX.baby 404 Hackathon, Transmission #002. Solo. World: Haunted / “The Last Transmission,” bent into a call from a later you.
 
-## Run
+A missing URL is a station that went quiet. **78.5** is the last frequency that still answers. The page you typed does not exist. The way home does.
+
+## Shipping check
+
+| Item | Status |
+|---|---|
+| Public live site URL | Not published yet. Home must be `https://YOUR-HOST/` and return **200**. |
+| Verified HTTP 404 on that same host | After publish, both commands below must show **404**. A 200 disqualifies the entry. |
+| Public repository + runnable README | [github.com/crabsoupT0T/404-hackathon](https://github.com/crabsoupT0T/404-hackathon) |
+| Short project story | Below. |
+| Honest AI disclosure and asset credits | Below. |
+| 60-second walkthrough | Optional. Shot list at the bottom. |
+
+Replace `YOUR-HOST` after deploy, then run:
+
+```bash
+curl -I https://YOUR-HOST/
+curl -I https://YOUR-HOST/this-does-not-exist
+curl -I https://YOUR-HOST/a/b/c
+```
+
+`/` is **200**. The other two are **404**. Real files (`/favicon.svg`, the mp3s) stay **200**.
+
+## Project story
+
+The lost destination is not a monster and not a broken game page. It is a frequency your later self kept open because the address you typed was never going to exist. You turn the sound on, hear him ask if you are still there, and lock **78.5**. He tells you to stop waiting to be saved by a future you. Slide off the frequency and his voice fades and distorts, like a station you are leaving. The home button never hides.
+
+Built solo in the sprint as one receiver: a digital dial, a looping analog bed, and that call.
+
+## Stack and 404 routing
+
+TanStack Start, React, Vite, Nitro. Target host is Vercel (`vercel.json`).
+
+- `src/routes/index.tsx` is the only real page. It returns **200**.
+- `src/routes/$.tsx` is the splat for every other path, including nested ones. The loader throws `notFound()`, so the document status is **404** and the lost receiver renders.
+- Files in `public/` are real assets and are not caught by that route.
+
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:8080/this-does-not-exist`. The document status is **404**. `/` is 200.
+Open `http://127.0.0.1:8080/this-does-not-exist`.
 
 ```bash
+curl -I http://127.0.0.1:8080/
 curl -I http://127.0.0.1:8080/this-does-not-exist
 curl -I http://127.0.0.1:8080/a/b/c
 ```
 
-## What to try
+## What a judge can do
 
-- **EN / हि / ES** rewrites the way home. The call itself stays in English.
-- The broken path is guessed (contact, about, a number, or unknown) and offered as a working route.
-- Sound starts off. The mute button is always visible. Static loops. The voice fades and distorts if you leave 78.5.
+- **EN / हि / ES** rewrites the way home. The call stays in English.
+- A broken path is guessed (contact, about, a number, or unknown) and offered a working route.
+- Sound starts off. The mute control stays visible. Static loops the whole time.
+- Leaving **78.5** while he is talking fades and distorts the voice.
 - Guestbook notes stay in this browser for the next person on this machine.
 - Click **RX** three times.
 - After one online visit, the service worker keeps a 404 shell for when the network drops.
 
-## Credits and AI
+## Honest AI disclosure and asset credits
 
-- Design and interaction built with Grok (xAI) during the sprint.
-- Voice: ElevenLabs, voice “Roger — Laid-Back, Casual, Resonant”.
-- Radio bed and static: ElevenLabs sound effects, cinematic analog and distorted radio.
-- Type: Instrument Serif and IBM Plex Mono (Google Fonts).
-- No other people, brands, or found photographs.
+| Tool | What it did |
+|---|---|
+| [ElevenLabs Text to Speech](https://elevenlabs.io/app/speech-synthesis/text-to-speech) | The spoken dialogues. Voice: Roger — Laid-Back, Casual, Resonant. |
+| [ElevenLabs Sound Effects](https://elevenlabs.io/app/sound-effects) | The looping analog bed and the distorted radio static. |
+| ChatGPT | Used by the builder during the sprint. |
+| Grok (xAI) | The receiver, 404 routing, and this README. |
+
+Other credits:
+
+- TanStack Start, React, and Vite.
+- Instrument Serif and IBM Plex Mono, via Google Fonts.
+- No found photographs, no one else’s voice, no third-party brand art.
+
+## Optional 60-second walkthrough
+
+1. Open a missing URL. Show the Network panel: document status **404**.
+2. Tab to **Return to the present**, then back.
+3. Turn sound on. Drag the dial off **78.5** so the voice breaks up, then lock it again.
+4. Switch to **हि** and show the same home button.
+5. Click **RX** three times.
