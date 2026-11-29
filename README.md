@@ -70,7 +70,7 @@ curl -I http://127.0.0.1:8080/a/b/c
 |---|---|
 | [ElevenLabs Text to Speech](https://elevenlabs.io/app/speech-synthesis/text-to-speech) | The spoken dialogues. Voice: Roger — Laid-Back, Casual, Resonant. |
 | [ElevenLabs Sound Effects](https://elevenlabs.io/app/sound-effects) | The looping analog bed and the distorted radio static. |
-| ChatGPT | Used by the builder during the sprint. |
+| ChatGPT | Wrote the spoken dialogue. ElevenLabs only performed it. |
 | Grok (xAI) | The receiver, 404 routing, and this README. |
 
 Other credits:
