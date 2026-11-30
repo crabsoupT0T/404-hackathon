@@ -1,4 +1,4 @@
-const CACHE = "future-frequency-v2";
+const CACHE = "future-frequency-v3";
 const SHELL = "/offline-shell";
 
 self.addEventListener("install", (event) => {
@@ -12,6 +12,7 @@ self.addEventListener("install", (event) => {
         "/still-there.mp3",
         "/future-self.mp3",
         "/radio-static.mp3",
+        "/help-channel.mp3",
       ]);
       const missing = await fetch("/offline-carrier");
       await cache.put(SHELL, missing);

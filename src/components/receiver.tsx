@@ -225,10 +225,12 @@ type Bed = {
   voice: HTMLAudioElement;
   hit: HTMLAudioElement;
   hail: HTMLAudioElement;
+  scream: HTMLAudioElement;
   timers: number[];
   ctx: AudioContext;
   voiceChain: VoiceChain;
   hailChain: VoiceChain;
+  screamChain: VoiceChain;
 };
 
 function driveCurve(amount: number) {
@@ -271,14 +273,15 @@ function applyTune(bed: Bed, freq: number) {
   const cutoff = 280 + near * near * 7400;
   const curve = driveCurve(1 - near);
   const rate = 0.88 + near * 0.12;
-  for (const chain of [bed.voiceChain, bed.hailChain]) {
+  for (const chain of [bed.voiceChain, bed.hailChain, bed.screamChain]) {
     chain.gain.gain.setTargetAtTime(Math.max(level, 0.0008), now, 0.04);
     chain.filter.frequency.setTargetAtTime(cutoff, now, 0.05);
     chain.shape.curve = curve;
   }
   bed.voice.playbackRate = rate;
   bed.hail.playbackRate = rate;
-  if (bed.voice.paused) bed.bed.volume = 0.16 + near * 0.5;
+  bed.scream.playbackRate = rate;
+  if (bed.voice.paused && !bed.hit.loop) bed.bed.volume = 0.16 + near * 0.5;
 }
 
 function clearCall(bed: Bed) {
@@ -295,15 +298,38 @@ function burst(bed: Bed, volume: number) {
 function playCall(bed: Bed, onLine: (text: string) => void) {
   clearCall(bed);
   bed.hail.pause();
-  bed.bed.volume = 0.22;
+  bed.scream.pause();
+  bed.voice.pause();
   bed.voice.currentTime = 0;
-  void bed.voice.play();
+  bed.bed.volume = 0.06;
+  bed.hit.loop = true;
+  bed.hit.volume = 1;
+  bed.hit.currentTime = 0;
+  void bed.hit.play();
+  onLine("— static —");
+  bed.timers.push(
+    window.setTimeout(() => {
+      bed.hit.pause();
+      bed.hit.loop = false;
+      bed.bed.volume = 0.22;
+      bed.voice.currentTime = 0;
+      void bed.voice.play();
+    }, 3000),
+  );
   for (const line of SCRIPT) {
-    bed.timers.push(window.setTimeout(() => onLine(line.text), line.at * 1000));
+    bed.timers.push(window.setTimeout(() => onLine(line.text), (line.at + 3) * 1000));
   }
-  bed.timers.push(window.setTimeout(() => burst(bed, 0.4), 46200));
-  bed.timers.push(window.setTimeout(() => burst(bed, 0.85), 52400));
+  bed.timers.push(window.setTimeout(() => burst(bed, 0.4), 49200));
+  bed.timers.push(window.setTimeout(() => burst(bed, 0.85), 55400));
   bed.voice.onended = () => {
+    if (bed.ctx.state === "closed") return;
+    bed.bed.volume = 0.1;
+    bed.scream.currentTime = 0;
+    void bed.scream.play();
+    onLine("LATER: Help. Channel 78.5.");
+  };
+  bed.scream.onended = () => {
+    if (bed.ctx.state === "closed") return;
     bed.bed.volume = 0.55;
     bed.hail.loop = false;
     bed.hail.currentTime = 0;
@@ -318,6 +344,7 @@ function stopBed(bed: Bed) {
   bed.voice.pause();
   bed.hit.pause();
   bed.hail.pause();
+  bed.scream.pause();
   void bed.ctx.close();
 }
 
@@ -325,18 +352,22 @@ function startBed(freq: number): Bed {
   const ctx = new AudioContext();
   const voice = new Audio("/future-self.mp3");
   const hail = new Audio("/still-there.mp3");
+  const scream = new Audio("/help-channel.mp3");
   const bed: Bed = {
     bed: new Audio("/radio-bed.mp3"),
     voice,
     hit: new Audio("/radio-static.mp3"),
     hail,
+    scream,
     timers: [],
     ctx,
     voiceChain: chainVoice(ctx, voice),
     hailChain: chainVoice(ctx, hail),
+    screamChain: chainVoice(ctx, scream),
   };
   bed.bed.loop = true;
   bed.hail.loop = false;
+  bed.scream.loop = false;
   bed.hit.loop = false;
   applyTune(bed, freq);
   void ctx.resume();
